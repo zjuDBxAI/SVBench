@@ -12,6 +12,7 @@ class Sampler():
         self.player_num = player_num
         self.sampling_times = 0
         self.permutations = []
+        self._last_perm = None
         self.coalitions = set()
         self.coalitionSizeCount = dict([(size,0) for size in range(player_num+1)])
         
@@ -37,15 +38,19 @@ class Sampler():
         if self.sampling == 'random':
             permutation = self.generateRandomPermutation()
         elif self.sampling == 'antithetic':
-            last = self.permutations[-1]
-            permutation = self.generateRandomPermutation() if self.sampling_times % 2 == 1  \
-                else list(reversed(last))
+            if self.sampling_times % 2 == 1 or self._last_perm is None:
+                permutation = self.generateRandomPermutation()
+            else:
+                permutation = list(reversed(self._last_perm))
         elif self.sampling == 'stratified':
-            last = self.permutations[-1] if len(self.permutations) > 0 else list(range(self.player_num))
-            permutation = self.generateRandomPermutation() if self.sampling_times % len(last) == 1  \
-                else last[-1:] + last[:-1]
+            if self.sampling_times % self.player_num == 1 or self._last_perm is None:
+                permutation = self.generateRandomPermutation()
+            else:
+                last = self._last_perm
+                permutation = last[-1:] + last[:-1]
         if permutation is None:
             return None, True
+        self._last_perm = list(permutation)
         self.permutations.append(",".join(map(str, permutation)))
         return permutation, False
 
